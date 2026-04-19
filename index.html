@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Y5 Media Video Splitter</title>
+  <style>
+    :root {
+      --bg: #080d1f;
+      --bg-accent: #121f4c;
+      --panel: rgba(10, 18, 46, 0.88);
+      --panel-strong: rgba(6, 13, 34, 0.96);
+      --text: #f7f8fd;
+      --muted: #aeb9db;
+      --line: rgba(255, 255, 255, 0.1);
+      --red: #f0342f;
+      --red-deep: #c91f25;
+      --blue: #1e2f8c;
+      --blue-soft: rgba(65, 112, 255, 0.18);
+      --success: #5ed8a5;
+      --shadow: 0 28px 80px rgba(0, 0, 0, 0.32);
+      --radius: 28px;
+      --radius-sm: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Bahnschrift", "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(255, 65, 84, 0.24), transparent 24%),
+        radial-gradient(circle at top right, rgba(58, 94, 255, 0.2), transparent 28%),
+        linear-gradient(150deg, #040712 0%, #0b1430 46%, #080d1f 100%);
+      padding: 26px 14px 40px;
+    }
+
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .card,
+    .tabbar,
+    .dialog-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .source-board {
+      display: grid;
+      grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+      gap: 20px;
+      padding: 22px;
+    }
+
+    .brand-block {
+      display: grid;
+      gap: 18px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      width: 84px;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
+    }
+
+    .brand-tag {
+      margin: 0 0 6px;
+      color: #ff9c97;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-weight: 700;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 2.7rem);
+      line-height: 1.02;
+    }
+
+    .brand-subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    label {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .meta-box,
+    .status-box,
+    .placement-box,
+    .stage-frame,
+    .queue,
+    .input-shell {
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .meta-box {
+      padding: 14px 16px;
+    }
+
+    .meta-label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+
+    .meta-value {
+      font-size: 0.98rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .input-shell {
+      padding: 14px;
+    }
+
+    input[type="file"],
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 0.98rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--red);
+    }
+
+    input[type="file"]:focus,
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: rgba(240, 52, 47, 0.55);
+      box-shadow: 0 0 0 4px rgba(240, 52, 47, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .preview-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .video-shell {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      background:
+        linear-gradient(135deg, rgba(240, 52, 47, 0.2), rgba(30, 47, 140, 0.14)),
+        rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      min-height: 320px;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+
+    video {
+      width: 100%;
+      max-height: 620px;
+      border-radius: 18px;
+      background: #05070f;
+      display: block;
+    }
+
+    .status-box {
+      padding: 16px;
+      min-height: 82px;
+    }
+
+    .status-title {
+      margin: 0 0 8px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #ff9c97;
+      font-weight: 700;
+    }
+
+    .status-text {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .status-text.is-success {
+      color: var(--success);
+    }
+
+    .tabbar {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .tab-btn {
+      flex: 1 1 180px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 18px;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .tab-btn.is-active {
+      background: linear-gradient(135deg, var(--red), var(--red-deep));
+      color: #fff;
+      box-shadow: 0 14px 26px rgba(240, 52, 47, 0.24);
+    }
+
+    .workflow-panel[hidden] {
+      display: none;
+    }
+
+    .work-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+      gap: 18px;
+    }
+
+    .shorts-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.14fr) minmax(340px, 0.86fr);
+      gap: 18px;
+    }
+
+    .panel-card,
+    .preview-card,
+    .controls-card {
+      padding: 22px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.22rem;
+    }
+
+    .panel-copy {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.94rem;
+    }
+
+    .count-badge {
+      flex-shrink: 0;
+      min-width: 84px;
+      text-align: center;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .count-badge.ready {
+      background: rgba(94, 216, 165, 0.16);
+      color: var(--success);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .primary-btn {
+      color: #fff;
+      background: linear-gradient(135deg, var(--red), var(--red-deep));
+      box-shadow: 0 16px 28px rgba(240, 52, 47, 0.24);
+    }
+
+    .ghost-btn {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .secondary-btn {
+      color: #fff;
+      background: linear-gradient(135deg, #22379f, #172567);
+      box-shadow: 0 14px 26px rgba(30, 47, 140, 0.24);
+    }
+
+    .danger-btn {
+      color: #fff;
+      background: linear-gradient(135deg, #77213a, #4c1022);
+      box-shadow: 0 14px 26px rgba(76, 16, 34, 0.24);
+    }
+
+    .queue {
+      display: grid;
+      gap: 12px;
+      padding: 12px;
+      min-height: 232px;
+    }
+
+    .clip-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .clip-index {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(240, 52, 47, 0.28), rgba(30, 47, 140, 0.18));
+      font-weight: 800;
+    }
+
+    .clip-name {
+      margin: 0 0 4px;
+      font-weight: 800;
+      font-size: 0.98rem;
+    }
+
+    .clip-range {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .clip-main {
+      min-width: 0;
+    }
+    
+    .clip-status {
+      font-size: 0.75rem;
+      margin-top: 4px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .clip-status.is-processing { color: #ffcf7a; }
+    .clip-status.is-completed { color: var(--success); }
+    .clip-status.is-queued { color: var(--muted); }
+
+    .progress-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      margin-top: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--red), var(--red-deep));
+      transition: width 0.3s ease;
+    }
+
+    .clip-status.is-ready,
+    .clip-status.is-queued,
+    .clip-status.is-skipped {
+      color: var(--muted);
+    }
+
+    .clip-status.is-exporting {
+      color: #ffcf7a;
+    }
+
+    .clip-status.is-completed {
+      color: var(--success);
+    }
+
+    .clip-status.is-failed {
+      color: #ff9c97;
+    }
+
+    .empty-state {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border-radius: 16px;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+      min-height: 206px;
+      padding: 18px;
+      line-height: 1.6;
+    }
+
+    .slim-card {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .hint-box {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 150px;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .toggle-shell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .toggle-shell span {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .toggle-shell input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--red);
+      cursor: pointer;
+    }
+
+    .color-shell {
+      padding: 8px 10px;
+    }
+
+    .color-shell input[type="color"] {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .color-shell input[type="color"]:disabled,
+    .toggle-shell input[type="checkbox"]:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .video-stage,
+    .shorts-stage {
+      min-height: 680px;
+      display: grid;
+      place-items: center;
+    }
+
+    .stage-frame {
+      width: 100%;
+      min-height: 640px;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background:
+        radial-gradient(circle at top, rgba(255, 255, 255, 0.06), transparent 30%),
+        linear-gradient(180deg, rgba(240, 52, 47, 0.14), rgba(30, 47, 140, 0.16));
+    }
+
+    .stage-frame-wide {
+      min-height: 0;
+    }
+
+    .preview-canvas {
+      display: block;
+      width: min(100%, 380px);
+      height: auto;
+      max-height: 72vh;
+      border-radius: 28px;
+      background: #040712;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.34);
+    }
+
+    .preview-canvas-wide {
+      width: min(100%, 560px);
+      max-height: none;
+      aspect-ratio: 16 / 9;
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .metric-box {
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .metric-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      margin-bottom: 6px;
+    }
+
+    .metric-box strong {
+      display: block;
+      font-size: 0.96rem;
+      word-break: break-word;
+    }
+
+    .control-stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .control-row {
+      display: grid;
+      gap: 10px;
+    }
+
+    .range-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 110px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .placement-box {
+      padding: 16px;
+      white-space: pre-wrap;
+      line-height: 1.65;
+      color: var(--muted);
+      margin: 16px 0 18px;
+    }
+
+    dialog {
+      width: min(92vw, 440px);
+      border: 0;
+      padding: 0;
+      background: transparent;
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(4px);
+    }
+
+    .dialog-card {
+      padding: 24px;
+    }
+
+    .dialog-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.28rem;
+    }
+
+    .dialog-card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1080px) {
+      .source-board,
+      .work-grid,
+      .shorts-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .shorts-stage,
+      .stage-frame {
+        min-height: 0;
+      }
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 16px 10px 28px;
+      }
+
+      .source-board,
+      .panel-card,
+      .preview-card,
+      .controls-card,
+      .dialog-card {
+        padding: 18px;
+      }
+
+      .meta-grid,
+      .readout-grid,
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .action-row,
+      .tabbar {
+        flex-direction: column;
+      }
+
+      .range-pair,
+      .clip-item {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-canvas {
+        width: min(100%, 330px);
+      }
+
+      button,
+      .tab-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="card source-board">
+      <div class="brand-block">
+        <div class="brand-row">
+          <img class="brand-logo" src="/assets/y5-logo.png" alt="Y5 Media logo">
+          <div>
+            <p class="brand-tag">Y5 Media</p>
+            <h1 class="brand-title">Video Splitter Studio</h1>
+            <p class="brand-subtitle">One shared source video for regular clips and framed shorts.</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="videoInput">Upload Source Video</label>
+          </div>
+          <div class="input-shell">
+            <input id="videoInput" type="file" accept="video/*">
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-box">
+            <span class="meta-label">File</span>
+            <div id="fileName" class="meta-value">No file selected</div>
+          </div>
+          <div class="meta-box">
+            <span class="meta-label">Duration</span>
+            <div id="durationText" class="meta-value">--:--</div>
+          </div>
+          <div class="meta-box">
+            <span class="meta-label">Save Folder</span>
+            <div id="folderText" class="meta-value">Downloads / today's date</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-panel">
+        <div class="video-shell">
+          <video id="videoPreview" controls preload="metadata"></video>
+        </div>
+        <div class="status-box">
+          <p class="status-title">Source Status</p>
+          <p id="sourceStatusText" class="status-text">Upload a source video to start working.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabbar">
+      <button id="videosTab" class="tab-btn is-active" type="button" data-segment="videos">Videos</button>
+      <button id="shortsTab" class="tab-btn" type="button" data-segment="shorts">Shorts</button>
+    </div>
+
+    <section id="videosSegment" class="workflow-panel">
+      <div class="work-grid">
+        <section class="card panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Regular Video Clips</h2>
+              <p class="panel-copy">Split the shared source into quick clips, or add an optional 1920 x 1080 frame overlay.</p>
+            </div>
+            <div id="videoClipCount" class="count-badge">0 clips</div>
+          </div>
+
+          <div class="action-row">
+            <button id="addVideoClipBtn" class="ghost-btn" type="button" disabled>Add Time Range</button>
+            <button id="splitBtn" class="primary-btn" type="button" disabled>Export Videos</button>
+            <button id="clearVideoClipsBtn" class="danger-btn" type="button" disabled>Clear Queue</button>
+          </div>
+
+          <div id="videoClipList" class="queue">
+            <div class="empty-state">Upload a source video, then add the ranges you want to export.</div>
+          </div>
+
+          <div class="status-box">
+            <p class="status-title">Video Status</p>
+            <p id="videoStatusText" class="status-text">Waiting for a source video.</p>
+          </div>
+        </section>
+
+        <aside class="card controls-card slim-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Video Frame Overlay</h2>
+              <p class="panel-copy">Optional landscape frame workflow with live preview and configurable chroma cleanup.</p>
+            </div>
+          </div>
+
+          <div class="video-stage">
+            <div class="stage-frame stage-frame-wide">
+              <canvas id="videoFramePreviewCanvas" class="preview-canvas preview-canvas-wide" width="1920" height="1080"></canvas>
+            </div>
+          </div>
+
+          <div class="readout-grid">
+            <div class="metric-box">
+              <span>Frame</span>
+              <strong id="videoFrameName">No frame selected</strong>
+            </div>
+            <div class="metric-box">
+              <span>Frame Size</span>
+              <strong id="videoFrameSize">1920 x 1080</strong>
+            </div>
+            <div class="metric-box">
+              <span>Chroma Key</span>
+              <strong id="videoChromaKey">Off</strong>
+            </div>
+          </div>
+
+          <div class="status-box">
+            <p class="status-title">Preview</p>
+            <p id="videoPreviewNote" class="status-text">No video frame selected. Exports will use fast clip copy.</p>
+          </div>
+
+          <div class="field">
+            <label for="videoFrameInput">Upload 1920 x 1080 Frame Overlay</label>
+            <div class="input-shell">
+              <input id="videoFrameInput" type="file" accept="image/png,image/*">
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <label class="toggle-shell" for="videoChromaToggle">
+              <span>Use Chroma Key</span>
+              <input id="videoChromaToggle" type="checkbox">
+            </label>
+
+            <div class="field">
+              <label for="videoChromaColor">Key Color</label>
+              <div class="input-shell color-shell">
+                <input id="videoChromaColor" type="color" value="#00FF00">
+              </div>
+            </div>
+          </div>
+
+          <div class="control-stack">
+            <div class="control-row">
+              <label for="videoXRange">X Position</label>
+              <div class="range-pair">
+                <input id="videoXRange" type="range" min="-1920" max="1920" step="1" value="0" >
+                <input id="videoXInput" type="number" step="1" value="0" >
+              </div>
+            </div>
+
+            <div class="control-row">
+              <label for="videoYRange">Y Position</label>
+              <div class="range-pair">
+                <input id="videoYRange" type="range" min="-1080" max="1080" step="1" value="0" >
+                <input id="videoYInput" type="number" step="1" value="0" >
+              </div>
+            </div>
+
+            <div class="control-row">
+              <label for="videoScaleRange">Video Scale</label>
+              <div class="range-pair">
+                <input id="videoScaleRange" type="range" min="0.10" max="3.00" step="0.01" value="1.00" >
+                <input id="videoScaleInput" type="number" min="0.10" max="3.00" step="0.01" value="1.00" >
+              </div>
+            </div>
+          </div>
+
+          <div id="videoPlacementText" class="placement-box">X: 0 px
+Y: 0 px
+Scale: 1.00x</div>
+
+          <div class="action-row">
+            <button id="resetVideoFrameBtn" class="ghost-btn" type="button">Reset Frame Controls</button>
+            <button id="clearVideoFrameBtn" class="danger-btn" type="button" disabled>Remove Frame</button>
+          </div>
+
+          <div class="hint-box">
+            Transparent PNG frames are the fastest option. Turn chroma key on only when you need to remove a flat frame background color before export.
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="shortsSegment" class="workflow-panel" hidden>
+      <div class="shorts-grid">
+        <section class="card preview-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Shorts Preview</h2>
+              <p class="panel-copy">The canvas preview stays synced with the shared source video.</p>
+            </div>
+            <div id="shortsReadyPill" class="count-badge">Video needed</div>
+          </div>
+
+          <div class="shorts-stage">
+            <div class="stage-frame">
+              <canvas id="shortsPreviewCanvas" class="preview-canvas" width="1080" height="1920"></canvas>
+            </div>
+          </div>
+
+          <div class="readout-grid">
+            <div class="metric-box">
+              <span>Frame</span>
+              <strong id="shortsFrameName">No frame selected</strong>
+            </div>
+            <div class="metric-box">
+              <span>Frame Size</span>
+              <strong id="shortsFrameSize">1080 x 1920</strong>
+            </div>
+            <div class="metric-box">
+              <span>Chroma Key</span>
+              <strong id="shortsChromaKey">Off</strong>
+            </div>
+          </div>
+
+          <div class="status-box">
+            <p class="status-title">Preview</p>
+            <p id="shortsPreviewNote" class="status-text">Upload a transparent shorts frame and play the source video to align it.</p>
+          </div>
+        </section>
+
+        <section class="card controls-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Shorts Controls</h2>
+              <p class="panel-copy">Transparent frame by default, optional chroma cleanup, and clip-based shorts rendering.</p>
+            </div>
+            <div id="shortsClipCount" class="count-badge">0 clips</div>
+          </div>
+
+          <div class="field">
+            <label for="shortsFrameInput">Upload Shorts Frame Overlay</label>
+            <div class="input-shell">
+              <input id="shortsFrameInput" type="file" accept="image/png,image/*">
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <label class="toggle-shell" for="shortsChromaToggle">
+              <span>Use Chroma Key</span>
+              <input id="shortsChromaToggle" type="checkbox">
+            </label>
+
+            <div class="field">
+              <label for="shortsChromaColor">Key Color</label>
+              <div class="input-shell color-shell">
+                <input id="shortsChromaColor" type="color" value="#00FF00">
+              </div>
+            </div>
+          </div>
+
+          <div class="control-stack">
+            <div class="control-row">
+              <label for="shortsXRange">X Position</label>
+              <div class="range-pair">
+                <input id="shortsXRange" type="range" min="-1080" max="1080" step="1" value="0">
+                <input id="shortsXInput" type="number" step="1" value="0">
+              </div>
+            </div>
+
+            <div class="control-row">
+              <label for="shortsYRange">Y Position</label>
+              <div class="range-pair">
+                <input id="shortsYRange" type="range" min="-1920" max="1920" step="1" value="0">
+                <input id="shortsYInput" type="number" step="1" value="0">
+              </div>
+            </div>
+
+            <div class="control-row">
+              <label for="shortsScaleRange">Video Scale</label>
+              <div class="range-pair">
+                <input id="shortsScaleRange" type="range" min="0.10" max="3.00" step="0.01" value="1.00">
+                <input id="shortsScaleInput" type="number" min="0.10" max="3.00" step="0.01" value="1.00">
+              </div>
+            </div>
+          </div>
+
+          <div id="shortsPlacementText" class="placement-box">X: 0 px
+Y: 0 px
+Scale: 1.00x</div>
+
+          <div class="action-row">
+            <button id="addShortsClipBtn" class="ghost-btn" type="button" disabled>Add Time Range</button>
+            <button id="renderShortsBtn" class="secondary-btn" type="button" disabled>Render Shorts</button>
+            <button id="resetShortsBtn" class="ghost-btn" type="button">Reset Controls</button>
+            <button id="clearShortsClipsBtn" class="danger-btn" type="button" disabled>Clear Queue</button>
+          </div>
+
+          <div id="shortsClipList" class="queue">
+            <div class="empty-state">Add one or more time ranges to render framed shorts from the shared source.</div>
+          </div>
+
+          <div class="status-box">
+            <p class="status-title">Shorts Status</p>
+            <p id="shortsStatusText" class="status-text">Upload a transparent frame and add shorts ranges.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="clipDialog">
+    <form id="clipForm" class="dialog-card" method="dialog">
+      <h2 id="clipDialogTitle">Add Time Range</h2>
+      <p id="clipDialogCopy">Enter the start and end time using `mm:ss` or `hh:mm:ss`.</p>
+
+      <div class="field">
+        <label for="startTime">Start Time</label>
+        <input id="startTime" type="text" placeholder="00:10" autocomplete="off" required>
+      </div>
+
+      <div class="field">
+        <label for="endTime">End Time</label>
+        <input id="endTime" type="text" placeholder="00:40" autocomplete="off" required>
+      </div>
+
+      <div class="action-row">
+        <button id="cancelDialogBtn" class="ghost-btn" type="button">Cancel</button>
+        <button class="primary-btn" type="submit">Save Range</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="application/json" id="legacyAppScript">
+    const SHORTS_CHROMA_KEY_COLOR = "#00FF00";
+    const SHORTS_CHROMA_KEY_THRESHOLD = 110;
+    const SHORTS_PREVIEW_DEFAULT_WIDTH = 1080;
+    const SHORTS_PREVIEW_DEFAULT_HEIGHT = 1920;
+
+    const segmentButtons = Array.from(document.querySelectorAll("[data-segment]"));
+    const videosSegment = document.getElementById("videosSegment");
+    const shortsSegment = document.getElementById("shortsSegment");
+
+    const videoInput = document.getElementById("videoInput");
+    const videoPreview = document.getElementById("videoPreview");
+    const fileName = document.getElementById("fileName");
+    const durationText = document.getElementById("durationText");
+    const folderText = document.getElementById("folderText");
+    const sourceStatusText = document.getElementById("sourceStatusText");
+
+    const videoClipCount = document.getElementById("videoClipCount");
+    const videoClipList = document.getElementById("videoClipList");
+    const addVideoClipBtn = document.getElementById("addVideoClipBtn");
+    const splitBtn = document.getElementById("splitBtn");
+    const clearVideoClipsBtn = document.getElementById("clearVideoClipsBtn");
+    const videoStatusText = document.getElementById("videoStatusText");
+
+    const shortsReadyPill = document.getElementById("shortsReadyPill");
+    const shortsPreviewCanvas = document.getElementById("shortsPreviewCanvas");
+    const shortsFrameInput = document.getElementById("shortsFrameInput");
+    const shortsFrameName = document.getElementById("shortsFrameName");
+    const shortsFrameSize = document.getElementById("shortsFrameSize");
+    const shortsChromaKey = document.getElementById("shortsChromaKey");
+    const shortsPreviewNote = document.getElementById("shortsPreviewNote");
+    const shortsClipCount = document.getElementById("shortsClipCount");
+    const shortsXRange = document.getElementById("shortsXRange");
+    const shortsXInput = document.getElementById("shortsXInput");
+    const shortsYRange = document.getElementById("shortsYRange");
+    const shortsYInput = document.getElementById("shortsYInput");
+    const shortsScaleRange = document.getElementById("shortsScaleRange");
+    const shortsScaleInput = document.getElementById("shortsScaleInput");
+    const shortsPlacementText = document.getElementById("shortsPlacementText");
+    const addShortsClipBtn = document.getElementById("addShortsClipBtn");
+    const renderShortsBtn = document.getElementById("renderShortsBtn");
+    const resetShortsBtn = document.getElementById("resetShortsBtn");
+    const clearShortsClipsBtn = document.getElementById("clearShortsClipsBtn");
+    const shortsClipList = document.getElementById("shortsClipList");
+    const shortsStatusText = document.getElementById("shortsStatusText");
+
+    const clipDialog = document.getElementById("clipDialog");
+    const clipForm = document.getElementById("clipForm");
+    const clipDialogTitle = document.getElementById("clipDialogTitle");
+    const clipDialogCopy = document.getElementById("clipDialogCopy");
+    const startTimeInput = document.getElementById("startTime");
+    const endTimeInput = document.getElementById("endTime");
+    const cancelDialogBtn = document.getElementById("cancelDialogBtn");
+
+    let selectedVideo = null;
+    let selectedVideoUrl = "";
+    let videoDuration = 0;
+    let videoClips = [];
+    let shortsClips = [];
+    let shortsFrameFile = null;
+    let shortsFrameImage = null;
+    let shortsFrameWidth = SHORTS_PREVIEW_DEFAULT_WIDTH;
+    let shortsFrameHeight = SHORTS_PREVIEW_DEFAULT_HEIGHT;
+    let splitInProgress = false;
+    let shortsRenderInProgress = false;
+    let activeClipTarget = "videos";
+    let shortsPreviewAnimationId = 0;
+
+    folderText.textContent = "Downloads / today's date";
+    shortsChromaKey.textContent = SHORTS_CHROMA_KEY_COLOR;
+
+    function setStatus(element, message, isSuccess = false) {
+      element.textContent = message;
+      element.classList.toggle("is-success", isSuccess);
+    }
+
+    function showSegment(name) {
+      const showVideos = name === "videos";
+      videosSegment.hidden = !showVideos;
+      shortsSegment.hidden = showVideos;
+
+      segmentButtons.forEach((button) => {
+        const isActive = button.getAttribute("data-segment") === name;
+        button.classList.toggle("is-active", isActive);
+        button.setAttribute("aria-selected", String(isActive));
+      });
+
+      requestShortsPreviewFrame();
+    }
+
+    function formatSeconds(totalSeconds) {
+      const safeValue = Math.max(0, Math.floor(totalSeconds));
+      const hours = Math.floor(safeValue / 3600);
+      const minutes = Math.floor((safeValue % 3600) / 60);
+      const seconds = safeValue % 60;
+
+      if (hours > 0) {
+        return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      }
+
+      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    function parseTimeInput(rawValue) {
+      const value = String(rawValue || "").trim();
+      if (!value) {
+        throw new Error("Time value cannot be empty.");
+      }
+
+      const parts = value.split(":");
+      if (parts.length !== 2 && parts.length !== 3) {
+        throw new Error("Use mm:ss or hh:mm:ss format.");
+      }
+
+      const numbers = parts.map((part) => {
+        if (!/^\d+$/.test(part.trim())) {
+          throw new Error("Time must contain only numbers and colons.");
+        }
+
+        return Number(part);
+      });
+
+      if (parts.length === 2) {
+        if (numbers[1] > 59) {
+          throw new Error("Seconds must be between 00 and 59.");
+        }
+        return (numbers[0] * 60) + numbers[1];
+      }
+
+      if (numbers[1] > 59 || numbers[2] > 59) {
+        throw new Error("Minutes and seconds must be between 00 and 59.");
+      }
+
+      return (numbers[0] * 3600) + (numbers[1] * 60) + numbers[2];
+    }
+
+    function resetDialog() {
+      startTimeInput.value = "";
+      endTimeInput.value = "";
+    }
+
+    function renderClipQueue(container, countElement, clips, prefix, removeType, emptyMessage) {
+      countElement.textContent = `${clips.length} ${clips.length === 1 ? "clip" : "clips"}`;
+
+      if (!clips.length) {
+        container.innerHTML = `<div class="empty-state">${emptyMessage}</div>`;
+        return;
+      }
+
+      container.innerHTML = clips.map((clip, index) => `
+        <div class="clip-item">
+          <div class="clip-index">${index + 1}</div>
+          <div>
+            <p class="clip-name">${prefix}_${index + 1}</p>
+            <p class="clip-range">${clip.startLabel} to ${clip.endLabel} | Duration ${clip.durationLabel}</p>
+          </div>
+          <button class="danger-btn" type="button" data-remove-type="${removeType}" data-remove-index="${index}">Remove</button>
+        </div>
+      `).join("");
+    }
+
+    function renderVideoClips() {
+      renderClipQueue(
+        videoClipList,
+        videoClipCount,
+        videoClips,
+        "video",
+        "videos",
+        "Upload a source video, then add the ranges you want to split."
+      );
+      updateVideoButtons();
+    }
+
+    function renderShortsClips() {
+      renderClipQueue(
+        shortsClipList,
+        shortsClipCount,
+        shortsClips,
+        "shorts",
+        "shorts",
+        "Add one or more time ranges to render framed shorts from the shared source."
+      );
+      updateShortsButtons();
+    }
+
+    function updateVideoButtons() {
+      const hasVideo = Boolean(selectedVideo);
+      addVideoClipBtn.disabled = !hasVideo || splitInProgress;
+      splitBtn.disabled = !hasVideo || !videoClips.length || splitInProgress;
+      clearVideoClipsBtn.disabled = !videoClips.length || splitInProgress;
+    }
+
+    function updateShortsButtons() {
+      addShortsClipBtn.disabled = !selectedVideo || shortsRenderInProgress;
+      renderShortsBtn.disabled = !selectedVideo || !shortsFrameFile || !shortsClips.length || shortsRenderInProgress;
+      clearShortsClipsBtn.disabled = !shortsClips.length || shortsRenderInProgress;
+      resetShortsBtn.disabled = shortsRenderInProgress;
+
+      let readyText = "Video needed";
+      let readyClass = false;
+      if (selectedVideo && !shortsFrameFile) {
+        readyText = "Frame needed";
+      } else if (selectedVideo && shortsFrameFile && !shortsClips.length) {
+        readyText = "Add clips";
+      } else if (selectedVideo && shortsFrameFile && shortsClips.length) {
+        readyText = "Ready";
+        readyClass = true;
+      }
+
+      shortsReadyPill.textContent = readyText;
+      shortsReadyPill.classList.toggle("ready", readyClass);
+    }
+
+    function openClipDialog(target) {
+      activeClipTarget = target;
+      clipDialogTitle.textContent = target === "videos" ? "Add Video Range" : "Add Shorts Range";
+      clipDialogCopy.textContent = target === "videos"
+        ? "Enter the start and end time for the regular video output."
+        : "Enter the start and end time for the framed shorts output.";
+      resetDialog();
+
+      if (typeof clipDialog.showModal === "function") {
+        clipDialog.showModal();
+        window.setTimeout(() => startTimeInput.focus(), 30);
+        return;
+      }
+
+      const startValue = window.prompt("Enter start time (mm:ss or hh:mm:ss)", "00:10");
+      if (startValue === null) {
+        return;
+      }
+      const endValue = window.prompt("Enter end time (mm:ss or hh:mm:ss)", "00:40");
+      if (endValue === null) {
+        return;
+      }
+
+      startTimeInput.value = startValue;
+      endTimeInput.value = endValue;
+      submitClipDialog();
+    }
+
+    function submitClipDialog() {
+      try {
+        const startSeconds = parseTimeInput(startTimeInput.value);
+        const endSeconds = parseTimeInput(endTimeInput.value);
+
+        if (endSeconds <= startSeconds) {
+          throw new Error("End time must be greater than start time.");
+        }
+        if (videoDuration && endSeconds > videoDuration) {
+          throw new Error("End time is longer than the uploaded video duration.");
+        }
+
+        const clip = {
+          start: startTimeInput.value.trim(),
+          end: endTimeInput.value.trim(),
+          startSeconds,
+          endSeconds,
+          startLabel: formatSeconds(startSeconds),
+          endLabel: formatSeconds(endSeconds),
+          durationLabel: formatSeconds(endSeconds - startSeconds),
+        };
+
+        if (activeClipTarget === "shorts") {
+          shortsClips.push(clip);
+          renderShortsClips();
+          setStatus(shortsStatusText, `Added shorts clip ${shortsClips.length}.`);
+        } else {
+          videoClips.push(clip);
+          renderVideoClips();
+          setStatus(videoStatusText, `Added video clip ${videoClips.length}.`);
+        }
+
+        clipDialog.close();
+        resetDialog();
+      } catch (error) {
+        alert(error.message || "Invalid time range.");
+      }
+    }
+
+    function hexToRgb(hexColor) {
+      const normalized = String(hexColor || "").trim().replace("#", "");
+      if (!/^[0-9a-fA-F]{6}$/.test(normalized)) {
+        throw new Error("Invalid chroma key color.");
+      }
+
+      return {
+        r: Number.parseInt(normalized.slice(0, 2), 16),
+        g: Number.parseInt(normalized.slice(2, 4), 16),
+        b: Number.parseInt(normalized.slice(4, 6), 16),
+      };
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Could not read the selected file."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImage(sourceUrl) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Could not load the selected frame image."));
+        image.src = sourceUrl;
+      });
+    }
+
+    function loadImageFromBlob(blob) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(blob);
+        loadImage(objectUrl)
+          .then((image) => {
+            URL.revokeObjectURL(objectUrl);
+            resolve(image);
+          })
+          .catch((error) => {
+            URL.revokeObjectURL(objectUrl);
+            reject(error);
+          });
+      });
+    }
+
+    function canvasToBlob(canvas, type = "image/png") {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            reject(new Error("Could not prepare the processed frame image."));
+            return;
+          }
+
+          resolve(blob);
+        }, type);
+      });
+    }
+
+    function buildProcessedFrameName(fileName) {
+      const baseName = String(fileName || "shorts_frame").replace(/\.[^.]+$/, "") || "shorts_frame";
+      return `${baseName}_transparent.png`;
+    }
+
+    async function createChromaKeyPreviewImage(file) {
+      const sourceUrl = await readFileAsDataUrl(file);
+      const sourceImage = await loadImage(sourceUrl);
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      const keyColor = hexToRgb(SHORTS_CHROMA_KEY_COLOR);
+
+      canvas.width = sourceImage.naturalWidth || sourceImage.width || SHORTS_PREVIEW_DEFAULT_WIDTH;
+      canvas.height = sourceImage.naturalHeight || sourceImage.height || SHORTS_PREVIEW_DEFAULT_HEIGHT;
+      context.drawImage(sourceImage, 0, 0);
+
+      const framePixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      for (let index = 0; index < framePixels.data.length; index += 4) {
+        if (!framePixels.data[index + 3]) {
+          continue;
+        }
+
+        const distance = Math.sqrt(
+          ((framePixels.data[index] - keyColor.r) ** 2) +
+          ((framePixels.data[index + 1] - keyColor.g) ** 2) +
+          ((framePixels.data[index + 2] - keyColor.b) ** 2)
+        );
+
+        if (distance <= SHORTS_CHROMA_KEY_THRESHOLD) {
+          framePixels.data[index + 3] = 0;
+        }
+      }
+
+      context.putImageData(framePixels, 0, 0);
+      const processedBlob = await canvasToBlob(canvas, "image/png");
+      return {
+        image: await loadImageFromBlob(processedBlob),
+        width: canvas.width,
+        height: canvas.height,
+        file: new File(
+          [processedBlob],
+          buildProcessedFrameName(file.name),
+          { type: "image/png", lastModified: Date.now() }
+        ),
+      };
+    }
+
+    function updateShortsRanges() {
+      const maxX = Math.max(shortsFrameWidth, SHORTS_PREVIEW_DEFAULT_WIDTH);
+      const maxY = Math.max(shortsFrameHeight, SHORTS_PREVIEW_DEFAULT_HEIGHT);
+
+      shortsXRange.min = String(-maxX);
+      shortsXRange.max = String(maxX);
+      shortsYRange.min = String(-maxY);
+      shortsYRange.max = String(maxY);
+      shortsXInput.min = String(-maxX);
+      shortsXInput.max = String(maxX);
+      shortsYInput.min = String(-maxY);
+      shortsYInput.max = String(maxY);
+    }
+
+    function clampValue(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function updateShortsPlacementText() {
+      shortsPlacementText.textContent =
+        `X: ${shortsXRange.value} px\n` +
+        `Y: ${shortsYRange.value} px\n` +
+        `Scale: ${Number(shortsScaleRange.value).toFixed(2)}x`;
+    }
+
+    function setShortsPosition(axis, rawValue) {
+      const numericValue = Number(rawValue);
+      if (!Number.isFinite(numericValue)) {
+        return;
+      }
+
+      if (axis === "x") {
+        const clamped = Math.round(clampValue(numericValue, Number(shortsXRange.min), Number(shortsXRange.max)));
+        shortsXRange.value = String(clamped);
+        shortsXInput.value = String(clamped);
+      } else {
+        const clamped = Math.round(clampValue(numericValue, Number(shortsYRange.min), Number(shortsYRange.max)));
+        shortsYRange.value = String(clamped);
+        shortsYInput.value = String(clamped);
+      }
+
+      updateShortsPlacementText();
+      requestShortsPreviewFrame();
+    }
+
+    function setShortsScale(rawValue) {
+      const numericValue = Number(rawValue);
+      if (!Number.isFinite(numericValue) || numericValue <= 0) {
+        return;
+      }
+
+      const clamped = clampValue(numericValue, Number(shortsScaleRange.min), Number(shortsScaleRange.max));
+      const formatted = clamped.toFixed(2);
+      shortsScaleRange.value = formatted;
+      shortsScaleInput.value = formatted;
+      updateShortsPlacementText();
+      requestShortsPreviewFrame();
+    }
+
+    function resizeShortsPreview(width, height) {
+      shortsFrameWidth = width;
+      shortsFrameHeight = height;
+      shortsPreviewCanvas.width = width;
+      shortsPreviewCanvas.height = height;
+      shortsFrameSize.textContent = `${width} x ${height}`;
+      updateShortsRanges();
+      updateShortsPlacementText();
+      requestShortsPreviewFrame();
+    }
+
+    function updateShortsPreviewNote() {
+      if (!selectedVideo && !shortsFrameFile) {
+        setStatus(shortsPreviewNote, "Upload a source video and a shorts frame to preview the composition.");
+        return;
+      }
+      if (!selectedVideo) {
+        setStatus(shortsPreviewNote, "Upload a source video to preview it under the frame.");
+        return;
+      }
+      if (!shortsFrameFile) {
+        setStatus(shortsPreviewNote, "Upload a shorts frame and play the shared source video to align it.");
+        return;
+      }
+      setStatus(shortsPreviewNote, "Use the source preview player above, then fine tune X, Y, and scale here.");
+    }
+
+    function drawShortsPreviewFrame() {
+      shortsPreviewAnimationId = 0;
+      const context = shortsPreviewCanvas.getContext("2d");
+      context.clearRect(0, 0, shortsPreviewCanvas.width, shortsPreviewCanvas.height);
+      context.fillStyle = "#050912";
+      context.fillRect(0, 0, shortsPreviewCanvas.width, shortsPreviewCanvas.height);
+
+      if (selectedVideo && videoPreview.readyState >= 2) {
+        const scaleValue = Number(shortsScaleRange.value);
+        const drawWidth = videoPreview.videoWidth * scaleValue;
+        const drawHeight = videoPreview.videoHeight * scaleValue;
+        context.drawImage(videoPreview, Number(shortsXRange.value), Number(shortsYRange.value), drawWidth, drawHeight);
+      }
+
+      if (shortsFrameImage) {
+        context.drawImage(shortsFrameImage, 0, 0, shortsPreviewCanvas.width, shortsPreviewCanvas.height);
+      }
+
+      if (!shortsSegment.hidden && !videoPreview.paused && !videoPreview.ended) {
+        shortsPreviewAnimationId = window.requestAnimationFrame(drawShortsPreviewFrame);
+      }
+    }
+
+    function requestShortsPreviewFrame() {
+      if (!shortsPreviewAnimationId) {
+        shortsPreviewAnimationId = window.requestAnimationFrame(drawShortsPreviewFrame);
+      }
+    }
+
+    async function splitAllClips() {
+      if (!selectedVideo || !videoClips.length) {
+        return;
+      }
+
+      splitInProgress = true;
+      updateVideoButtons();
+      setStatus(videoStatusText, "Splitting the selected video. Please wait...");
+
+      try {
+        const formData = new FormData();
+        formData.append("video", selectedVideo);
+        formData.append("clips", JSON.stringify(videoClips.map((clip) => ({ start: clip.start, end: clip.end }))));
+
+        const response = await fetch("/api/split", { method: "POST", body: formData });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Split failed.");
+        }
+
+        setStatus(
+          videoStatusText,
+          `Saved ${payload.files.length} clip${payload.files.length === 1 ? "" : "s"}.\nFolder: ${payload.output_folder}\n${payload.files.join("\n")}`,
+          true
+        );
+      } catch (error) {
+        setStatus(videoStatusText, `Split failed: ${error.message || "Unknown error"}`);
+      } finally {
+        splitInProgress = false;
+        updateVideoButtons();
+      }
+    }
+
+    async function renderShortsOutput() {
+      if (!selectedVideo || !shortsFrameFile || !shortsClips.length) {
+        return;
+      }
+
+      shortsRenderInProgress = true;
+      updateShortsButtons();
+      setStatus(shortsStatusText, "Rendering framed shorts clips. Please wait...");
+
+      try {
+        const formData = new FormData();
+        formData.append("video", selectedVideo);
+        formData.append("frame", shortsFrameFile);
+        formData.append("frame_preprocessed", "true");
+        formData.append("x_position", shortsXRange.value);
+        formData.append("y_position", shortsYRange.value);
+        formData.append("scale", shortsScaleRange.value);
+        formData.append("clips", JSON.stringify(shortsClips.map((clip) => ({ start: clip.start, end: clip.end }))));
+
+        const response = await fetch("/api/shorts", { method: "POST", body: formData });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Shorts render failed.");
+        }
+
+        setStatus(
+          shortsStatusText,
+          `Saved ${payload.files.length} shorts clip${payload.files.length === 1 ? "" : "s"}.\nFolder: ${payload.output_folder}\n${payload.files.join("\n")}`,
+          true
+        );
+      } catch (error) {
+        setStatus(shortsStatusText, `Shorts render failed: ${error.message || "Unknown error"}`);
+      } finally {
+        shortsRenderInProgress = false;
+        updateShortsButtons();
+      }
+    }
+
+    segmentButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        showSegment(button.getAttribute("data-segment") || "videos");
+      });
+    });
+
+    videoInput.addEventListener("change", () => {
+      const [file] = videoInput.files || [];
+      selectedVideo = file || null;
+      videoClips = [];
+      shortsClips = [];
+      renderVideoClips();
+      renderShortsClips();
+
+      if (selectedVideoUrl) {
+        URL.revokeObjectURL(selectedVideoUrl);
+        selectedVideoUrl = "";
+      }
+
+      if (!selectedVideo) {
+        fileName.textContent = "No file selected";
+        durationText.textContent = "--:--";
+        videoDuration = 0;
+        videoPreview.removeAttribute("src");
+        videoPreview.load();
+        setStatus(sourceStatusText, "Upload a source video to start working.");
+        setStatus(videoStatusText, "Waiting for a source video.");
+        setStatus(shortsStatusText, shortsFrameFile ? "Add shorts ranges to render the shared source." : "Upload a frame overlay and add shorts ranges.");
+        updateVideoButtons();
+        updateShortsButtons();
+        updateShortsPreviewNote();
+        requestShortsPreviewFrame();
+        return;
+      }
+
+      fileName.textContent = selectedVideo.name;
+      durationText.textContent = "Loading...";
+      selectedVideoUrl = URL.createObjectURL(selectedVideo);
+      videoPreview.src = selectedVideoUrl;
+      videoPreview.load();
+      setStatus(sourceStatusText, "Source video loaded. Use the tabs below to split videos or build shorts.", true);
+      setStatus(videoStatusText, "Add one or more time ranges for the regular video outputs.");
+      setStatus(shortsStatusText, shortsFrameFile ? "Add shorts ranges and render when ready." : "Upload a frame overlay for the shorts workflow.");
+      updateVideoButtons();
+      updateShortsButtons();
+      updateShortsPreviewNote();
+    });
+
+    videoPreview.addEventListener("loadedmetadata", () => {
+      videoDuration = Number(videoPreview.duration) || 0;
+      durationText.textContent = formatSeconds(videoDuration);
+      requestShortsPreviewFrame();
+    });
+
+    ["loadeddata", "play", "pause", "seeked", "ended"].forEach((eventName) => {
+      videoPreview.addEventListener(eventName, requestShortsPreviewFrame);
+    });
+
+    addVideoClipBtn.addEventListener("click", () => {
+      if (!selectedVideo) {
+        alert("Please upload a source video first.");
+        return;
+      }
+      openClipDialog("videos");
+    });
+
+    addShortsClipBtn.addEventListener("click", () => {
+      if (!selectedVideo) {
+        alert("Please upload a source video first.");
+        return;
+      }
+      openClipDialog("shorts");
+    });
+
+    splitBtn.addEventListener("click", splitAllClips);
+    renderShortsBtn.addEventListener("click", renderShortsOutput);
+
+    clearVideoClipsBtn.addEventListener("click", () => {
+      videoClips = [];
+      renderVideoClips();
+      setStatus(videoStatusText, "Video clip queue cleared.");
+    });
+
+    clearShortsClipsBtn.addEventListener("click", () => {
+      shortsClips = [];
+      renderShortsClips();
+      setStatus(shortsStatusText, "Shorts clip queue cleared.");
+    });
+
+    resetShortsBtn.addEventListener("click", () => {
+      setShortsPosition("x", 0);
+      setShortsPosition("y", 0);
+      setShortsScale(1);
+      setStatus(shortsStatusText, "Shorts controls reset.");
+    });
+
+    cancelDialogBtn.addEventListener("click", () => {
+      clipDialog.close();
+      resetDialog();
+    });
+
+    clipForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submitClipDialog();
+    });
+
+    [videoClipList, shortsClipList].forEach((listElement) => {
+      listElement.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-remove-type]");
+        if (!button) {
+          return;
+        }
+
+        const index = Number(button.getAttribute("data-remove-index"));
+        if (button.getAttribute("data-remove-type") === "shorts") {
+          shortsClips.splice(index, 1);
+          renderShortsClips();
+          setStatus(shortsStatusText, "Removed one shorts range.");
+        } else {
+          videoClips.splice(index, 1);
+          renderVideoClips();
+          setStatus(videoStatusText, "Removed one video range.");
+        }
+      });
+    });
+
+    shortsFrameInput.addEventListener("change", async () => {
+      const [file] = shortsFrameInput.files || [];
+      shortsFrameFile = file || null;
+      shortsFrameImage = null;
+
+      if (!shortsFrameFile) {
+        shortsFrameName.textContent = "No frame selected";
+        resizeShortsPreview(SHORTS_PREVIEW_DEFAULT_WIDTH, SHORTS_PREVIEW_DEFAULT_HEIGHT);
+        shortsFrameSize.textContent = "-- x --";
+        updateShortsButtons();
+        updateShortsPreviewNote();
+        setStatus(shortsStatusText, "Upload a frame overlay and add shorts ranges.");
+        return;
+      }
+
+      const originalFrameName = shortsFrameFile.name;
+      shortsFrameName.textContent = originalFrameName;
+      shortsFrameSize.textContent = "Processing...";
+      setStatus(shortsStatusText, "Processing the shorts frame and removing the configured chroma key...");
+
+      try {
+        const processedFrame = await createChromaKeyPreviewImage(shortsFrameFile);
+        shortsFrameFile = processedFrame.file;
+        shortsFrameImage = processedFrame.image;
+        resizeShortsPreview(processedFrame.width, processedFrame.height);
+        updateShortsButtons();
+        updateShortsPreviewNote();
+        shortsFrameName.textContent = originalFrameName;
+        setStatus(
+          shortsStatusText,
+          selectedVideo
+            ? "Frame ready. Transparent overlay prepared for faster renders. Add shorts ranges and render when ready."
+            : "Frame ready. Transparent overlay prepared for faster renders. Upload a source video next."
+        );
+      } catch (error) {
+        shortsFrameFile = null;
+        shortsFrameInput.value = "";
+        shortsFrameName.textContent = "No frame selected";
+        shortsFrameSize.textContent = "-- x --";
+        resizeShortsPreview(SHORTS_PREVIEW_DEFAULT_WIDTH, SHORTS_PREVIEW_DEFAULT_HEIGHT);
+        shortsFrameSize.textContent = "-- x --";
+        updateShortsButtons();
+        updateShortsPreviewNote();
+        setStatus(shortsStatusText, `Frame processing failed: ${error.message || "Unknown error"}`);
+      }
+    });
+
+    shortsXRange.addEventListener("input", () => setShortsPosition("x", shortsXRange.value));
+    shortsXInput.addEventListener("input", () => setShortsPosition("x", shortsXInput.value));
+    shortsYRange.addEventListener("input", () => setShortsPosition("y", shortsYRange.value));
+    shortsYInput.addEventListener("input", () => setShortsPosition("y", shortsYInput.value));
+    shortsScaleRange.addEventListener("input", () => setShortsScale(shortsScaleRange.value));
+    shortsScaleInput.addEventListener("input", () => setShortsScale(shortsScaleInput.value));
+
+    renderVideoClips();
+    renderShortsClips();
+    updateShortsRanges();
+    updateShortsButtons();
+    updateShortsPlacementText();
+    updateShortsPreviewNote();
+    showSegment("videos");
+    requestShortsPreviewFrame();
+  </script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
